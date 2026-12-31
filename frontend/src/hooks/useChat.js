@@ -46,6 +46,8 @@ export function useChat({ sessionId, onSessionExpired }) {
       { question: currentQuestion, answer: "", sources: [], streaming: true },
     ]);
 
+    let revealInterval;
+
     try {
       const res = await fetch(`${API_URL}/query-stream`, {
         method: "POST",
@@ -78,7 +80,7 @@ export function useChat({ sessionId, onSessionExpired }) {
       let streamDone = false;
 
       // Reveal a few characters at a steady pace, independent of network speed
-      const revealInterval = setInterval(() => {
+      revealInterval = setInterval(() => {
         if (revealedLength < fullText.length) {
           revealedLength = Math.min(revealedLength + REVEAL_CHARS, fullText.length);
           updateLastMessage({ answer: fullText.slice(0, revealedLength) });
@@ -106,6 +108,8 @@ export function useChat({ sessionId, onSessionExpired }) {
       updateLastMessage({ sources });
       streamDone = true;
     } catch (err) {
+      // If the stream broke midway, stop revealing text over the error message
+      clearInterval(revealInterval);
       console.error(err);
       updateLastMessage({
         answer: err.userMessage || "Something went wrong reaching the assistant. Please try again in a moment.",
